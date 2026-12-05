@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
+from app.ai import router as ai_router
 from app.database import get_db
 from app.models import Item, Kategori
 from app.schemas import ItemIn, ItemOut, KategoriOut
@@ -17,6 +18,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(ai_router)
 
 Db = Annotated[Session, Depends(get_db)]
 
