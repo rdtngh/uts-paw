@@ -36,22 +36,30 @@ export default function Tambah() {
   const navigate = useNavigate()
   const [form, setForm] = useState(AWAL)
   const [galat, setGalat] = useState('')
+  const [menyimpan, setMenyimpan] = useState(false)
 
   const ubah = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
-  const simpan = (e) => {
+  const simpan = async (e) => {
     e.preventDefault()
     if (form.judul.trim().length < 3) {
       setGalat('Judul wajib diisi, minimal 3 karakter.')
       return
     }
-    tambah({
-      ...form,
-      judul: form.judul.trim(),
-      jamBuka: form.jamBuka.trim(),
-      hargaTiket: Number(form.hargaTiket) || 0,
-    })
-    navigate('/koleksi')
+    setGalat('')
+    setMenyimpan(true)
+    try {
+      await tambah({
+        ...form,
+        judul: form.judul.trim(),
+        jamBuka: form.jamBuka.trim(),
+        hargaTiket: Number(form.hargaTiket) || 0,
+      })
+      navigate('/koleksi')
+    } catch (err) {
+      setGalat(err.message)
+      setMenyimpan(false)
+    }
   }
 
   return (
@@ -93,7 +101,9 @@ export default function Tambah() {
       <label htmlFor="jamBuka">Jam Buka</label>
       <input id="jamBuka" name="jamBuka" value={form.jamBuka} onChange={ubah} placeholder="08.00-17.00" />
 
-      <button type="submit">Simpan</button>
+      <button type="submit" disabled={menyimpan}>
+        Simpan
+      </button>
     </form>
   )
 }

@@ -1,34 +1,42 @@
 import { useEffect, useState } from 'react'
 import { KoleksiContext } from './koleksiContext.js'
-import useLocalStorage from '../hooks/useLocalStorage.js'
+import { ambilItems, hapusItem, tambahItem, ubahItem } from '../api.js'
 
 export function KoleksiProvider({ children }) {
-  const [items, setItems] = useLocalStorage('uts-paw-koleksi', null)
-  const [loading, setLoading] = useState(items === null)
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    if (items !== null) return
-
-    async function muat() {
-      try {
-        const res = await fetch(`${import.meta.env.BASE_URL}data/koleksi.json`)
-        if (!res.ok) throw new Error(`Gagal memuat data (status ${res.status})`)
-        setItems(await res.json())
-      } catch (err) {
-        setError(err.message)
-      } finally {
-        setLoading(false)
-      }
+    let aktif = true
+    ambilItems()
+      .then((data) => aktif && setItems(data))
+      .catch((err) => aktif && setError(err.message))
+      .finally(() => aktif && setLoading(false))
+    return () => {
+      aktif = false
     }
-    muat()
-  }, [items, setItems])
+  }, [])
 
-  const tambah = (item) => setItems((lama) => [...(lama ?? []), { ...item, id: String(Date.now()) }])
-  const hapus = (id) => setItems((lama) => (lama ?? []).filter((item) => item.id !== id))
+  const tambah = async (item) => {
+    const baru = await tambahItem(item)
+    setItems((lama) => [...lama, baru])
+    return baru
+  }
+
+  const ubah = async (id, item) => {
+    const hasil = await ubahItem(id, item)
+    setItems((lama) => lama.map((i) => (i.id === hasil.id ? hasil : i)))
+    return hasil
+  }
+
+  const hapus = async (id) => {
+    await hapusItem(id)
+    setItems((lama) => lama.filter((i) => i.id !== String(id)))
+  }
 
   return (
-    <KoleksiContext.Provider value={{ items: items ?? [], loading, error, tambah, hapus }}>
+    <KoleksiContext.Provider value={{ items, loading, error, tambah, ubah, hapus }}>
       {children}
     </KoleksiContext.Provider>
   )

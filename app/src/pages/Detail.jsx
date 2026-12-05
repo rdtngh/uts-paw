@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import PesanStatus from '../components/PesanStatus.jsx'
 import useKoleksi from '../hooks/useKoleksi.js'
@@ -9,6 +10,8 @@ export default function Detail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { items, loading, error, hapus } = useKoleksi()
+  const [galat, setGalat] = useState('')
+  const [menghapus, setMenghapus] = useState(false)
 
   if (loading || error) return <PesanStatus loading={loading} error={error} />
 
@@ -24,10 +27,16 @@ export default function Detail() {
     )
   }
 
-  const konfirmasiHapus = () => {
-    if (window.confirm(`Hapus "${item.judul}" dari koleksi?`)) {
-      hapus(item.id)
+  const konfirmasiHapus = async () => {
+    if (!window.confirm(`Hapus "${item.judul}" dari koleksi?`)) return
+    setGalat('')
+    setMenghapus(true)
+    try {
+      await hapus(item.id)
       navigate('/koleksi')
+    } catch (err) {
+      setGalat(`Gagal menghapus: ${err.message}`)
+      setMenghapus(false)
     }
   }
 
@@ -44,8 +53,13 @@ export default function Detail() {
         <dt>Jam Buka</dt>
         <dd>{item.jamBuka}</dd>
       </dl>
+      {galat && (
+        <p role="alert" className="pesan-status pesan-gagal">
+          {galat}
+        </p>
+      )}
       <div className="aksi">
-        <button type="button" className="tombol-hapus" onClick={konfirmasiHapus}>
+        <button type="button" className="tombol-hapus" onClick={konfirmasiHapus} disabled={menghapus}>
           Hapus
         </button>
         <Link to="/koleksi">Kembali ke koleksi</Link>
